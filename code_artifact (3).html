@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>在庫管理アプリ</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Hiragino Kaku Gothic ProN', 'Meiryo', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen pb-24">
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg transition-opacity duration-200"></div>
+
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight text-slate-900">在庫管理</h1>
+        <p id="saveStatus" class="text-xs text-slate-500">スマホ最適化・自動保存対応</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="openGuideBtn"
+          type="button"
+          class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-medium text-slate-700 transition"
+        >
+          スマホ手順
+        </button>
+        <button
+          id="resetDataBtn"
+          type="button"
+          class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-medium text-slate-600 transition"
+          title="初期サンプルに戻す"
+        >
+          初期化
+        </button>
+        <button
+          id="exportCsvBtn"
+          type="button"
+          class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-medium text-slate-700 transition"
+        >
+          CSV出力
+        </button>
+        <button
+          id="openAddModalBtn"
+          type="button"
+          class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-xs font-semibold text-white shadow-sm transition"
+        >
+          + 商品追加
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+    <!-- サマリーカード -->
+    <section class="grid grid-cols-3 gap-2.5 sm:gap-3">
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+        <p class="text-[11px] font-medium text-slate-500">登録品目</p>
+        <p id="statItems" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">0</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+        <p class="text-[11px] font-medium text-slate-500">総在庫数</p>
+        <p id="statTotalQty" class="text-xl sm:text-2xl font-bold text-indigo-600 mt-0.5">0</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+        <p class="text-[11px] font-medium text-slate-500">要補充アラート</p>
+        <p id="statLowStock" class="text-xl sm:text-2xl font-bold text-amber-600 mt-0.5">0</p>
+      </div>
+    </section>
+
+    <!-- 検索・フィルター -->
+    <section class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm space-y-3">
+      <div class="relative">
+        <input
+          id="searchInput"
+          type="search"
+          placeholder="商品名・SKU・保管場所で検索..."
+          class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+      </div>
+      <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
+        <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-white shrink-0">すべて</button>
+        <button data-filter="low" class="filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">要補充</button>
+        <button data-filter="out" class="filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">在庫切れ</button>
+        <select id="categoryFilter" class="ml-auto rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none shrink-0">
+          <option value="">全カテゴリ</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- 在庫リスト -->
+    <section id="inventoryList" class="space-y-2.5"></section>
+
+    <!-- 空状態 -->
+    <div id="emptyState" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center">
+      <p class="text-sm font-medium text-slate-700">該当する在庫データがありません</p>
+      <p class="text-xs text-slate-500 mt-1">検索条件を変更するか、「+ 商品追加」から登録してください。</p>
+    </div>
+
+    <!-- 入出庫履歴 -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-bold text-slate-900">最近の入出庫履歴</h2>
+        <span id="historyCount" class="text-xs text-slate-400">0件</span>
+      </div>
+      <ul id="historyList" class="divide-y divide-slate-100 text-xs"></ul>
+    </section>
+
+    <!-- バックアップ・復元（別端末への移行用） -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-900">データバックアップ（JSON）</h2>
+        <span class="text-[11px] text-slate-400">端末間移行・保険用</span>
+      </div>
+      <p class="text-xs text-slate-500">
+        自動保存はスマホのブラウザ内に記録されます。機種変更や別ブラウザへ移す場合はJSONで書き出して読み込んでください。
+      </p>
+      <div class="flex items-center gap-2 pt-1">
+        <button
+          id="exportJsonBtn"
+          type="button"
+          class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 transition"
+        >
+          バックアップ保存
+        </button>
+        <label class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer transition">
+          復元する
+          <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <!-- スマホ導入手順モーダル -->
+  <div id="guideModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4">
+    <div class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">スマホで使う手順</h2>
+        <button id="closeGuideBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
+      </div>
+      <ol class="space-y-3 text-xs text-slate-700 list-decimal pl-4 leading-relaxed">
+        <li>
+          <span class="font-semibold text-slate-900">無料ホスティングに配置：</span>
+          GitHub Pages・Netlify・Vercel などに <code class="px-1 py-0.5 rounded bg-slate-100">inventory_app.html</code> をアップロードしてURLを発行します。
+        </li>
+        <li>
+          <span class="font-semibold text-slate-900">iPhone（Safari）：</span>
+          URLを開き、共有ボタン →「ホーム画面に追加」をタップします。
+        </li>
+        <li>
+          <span class="font-semibold text-slate-900">Android（Chrome）：</span>
+          URLを開き、右上のメニュー →「ホーム画面に追加」または「アプリをインストール」をタップします。
+        </li>
+        <li>
+          <span class="font-semibold text-slate-900">注意点：</span>
+          自動保存はそのスマホのブラウザ内（<code class="px-1 py-0.5 rounded bg-slate-100">localStorage</code>）に保存されます。複数人で同時共有したい場合は、JSONバックアップを使うかクラウドDB連携が必要です。
+        </li>
+      </ol>
+      <div class="pt-1 flex justify-end">
+        <button id="okGuideBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">
+          閉じる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 商品追加・編集モーダル -->
+  <div id="itemModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-950/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="modalTitle" class="text-base font-bold text-slate-900">商品を登録</h2>
+        <button id="closeModalBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
+      </div>
+
+      <form id="itemForm" class="space-y-3">
+        <input type="hidden" id="itemId" />
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">商品名 *</label>
+          <input id="itemName" type="text" required placeholder="例：A4コピー用紙" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">SKU / 型番</label>
+            <input id="itemSku" type="text" placeholder="例：PAP-001" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">カテゴリ</label>
+            <input id="itemCategory" type="text" list="categorySuggestions" placeholder="例：事務用品" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <datalist id="categorySuggestions">
+              <option value="事務用品"></option>
+              <option value="梱包資材"></option>
+              <option value="飲料・備品"></option>
+              <option value="電子機器"></option>
+            </datalist>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">現在庫数 *</label>
+            <input id="itemQty" type="number" min="0" required value="10" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">発注点</label>
+            <input id="itemMinQty" type="number" min="0" value="5" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">単価 (円)</label>
+            <input id="itemPrice" type="number" min="0" value="0" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">内容量（1点あたり）</label>
+            <input id="itemVolume" type="number" min="0" step="any" placeholder="例：500" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">単位</label>
+            <select id="itemUnit" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">なし</option>
+              <option value="mL">mL</option>
+              <option value="L">L</option>
+              <option value="g">g</option>
+              <option value="kg">kg</option>
+              <option value="個">個</option>
+              <option value="枚">枚</option>
+              <option value="本">本</option>
+              <option value="箱">箱</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">保管場所</label>
+          <input id="itemLocation" type="text" placeholder="例：倉庫A-2棚" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">購入先</label>
+            <input id="itemVendor" type="text" list="vendorSuggestions" placeholder="例：Amazon / 〇〇商店" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <datalist id="vendorSuggestions">
+              <option value="Amazon"></option>
+              <option value="楽天市場"></option>
+              <option value="モノタロウ"></option>
+              <option value="ホームセンター"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">購入イベント</label>
+            <input id="itemEvent" type="text" list="eventSuggestions" placeholder="例：セール / 展示会" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <datalist id="eventSuggestions">
+              <option value="通常購入"></option>
+              <option value="プライムデー"></option>
+              <option value="楽天スーパーSALE"></option>
+              <option value="ブラックフライデー"></option>
+              <option value="展示会・即売会"></option>
+            </datalist>
+          </div>
+        </div>
+        <div id="lowestPriceInfo" class="hidden rounded-xl bg-emerald-50 border border-emerald-200/80 px-3 py-2 text-xs text-emerald-800"></div>
+
+        <div class="flex items-center justify-between pt-2 gap-2">
+          <button id="deleteItemBtn" type="button" class="hidden px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100">
+            削除
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="cancelModalBtn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-medium hover:bg-slate-50">
+              キャンセル
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 active:scale-95">
+              保存する
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'inventory_app_state_v1';
+
+    // 初期サンプルデータ
+    const DEFAULT_ITEMS = [
+      {
+        id: '1', name: 'A4コピー用紙 (500枚)', sku: 'PAP-A4', category: '事務用品', qty: 18, minQty: 6, price: 480,
+        volume: 500, unit: '枚', location: '棚A-1', vendor: 'モノタロウ', event: '通常購入',
+        priceHistory: [
+          { price: 520, vendor: 'Amazon', event: '通常購入', date: '2026-10-05' },
+          { price: 480, vendor: 'モノタロウ', event: '通常購入', date: '2026-11-20' }
+        ]
+      },
+      {
+        id: '2', name: '宅配段ボール 80サイズ', sku: 'BOX-080', category: '梱包資材', qty: 4, minQty: 10, price: 120,
+        volume: 1, unit: '個', location: '倉庫B', vendor: '楽天市場', event: '楽天スーパーSALE',
+        priceHistory: [
+          { price: 145, vendor: '楽天市場', event: '通常購入', date: '2026-09-12' },
+          { price: 120, vendor: '楽天市場', event: '楽天スーパーSALE', date: '2026-12-04' }
+        ]
+      },
+      {
+        id: '3', name: 'OPPテープ 48mm', sku: 'TAP-048', category: '梱包資材', qty: 0, minQty: 5, price: 150,
+        volume: 50, unit: 'mL', location: '棚A-3', vendor: 'ホームセンター', event: 'ブラックフライデー',
+        priceHistory: [
+          { price: 150, vendor: 'ホームセンター', event: 'ブラックフライデー', date: '2026-11-28' }
+        ]
+      },
+      {
+        id: '4', name: 'アルコール除菌液', sku: 'LIQ-ALC', category: '飲料・備品', qty: 12, minQty: 4, price: 1980,
+        volume: 500, unit: 'mL', location: '給湯室', vendor: 'Amazon', event: 'プライムデー',
+        priceHistory: [
+          { price: 2380, vendor: 'Amazon', event: '通常購入', date: '2026-06-10' },
+          { price: 1980, vendor: 'Amazon', event: 'プライムデー', date: '2026-07-16' }
+        ]
+      }
+    ];
+
+    /**
+     * localStorage から保存済み状態を読み込む
+     */
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.items)) return null;
+        return {
+          items: parsed.items,
+          history: Array.isArray(parsed.history) ? parsed.history.slice(0, 100) : []
+        };
+      } catch (err) {
+        return null;
+      }
+    }
+
+    /**
+     * 現在の在庫・履歴を localStorage に自動保存する
+     */
+    function saveState() {
+      try {
+        const nowIso = new Date().toISOString();
+        const payload = {
+          items: state.items,
+          history: state.history.slice(0, 100),
+          updatedAt: nowIso
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        const statusEl = document.getElementById('saveStatus');
+        if (statusEl) {
+          statusEl.textContent = `自動保存済み（${nowIso.slice(11, 16)}）`;
+        }
+      } catch (err) {
+        showToast('自動保存に失敗しました（ストレージ容量を確認してください）');
+      }
+    }
+
+    const restored = loadSavedState();
+
+    // アプリケーション状態（localStorage 自動保存連携）
+    const state = {
+      filter: 'all',
+      category: '',
+      search: '',
+      items: restored ? restored.items : DEFAULT_ITEMS.map(item => ({ ...item, priceHistory: [...item.priceHistory] })),
+      history: restored ? restored.history : []
+    };
+
+    // 要素参照
+    const inventoryListEl = document.getElementById('inventoryList');
+    const emptyStateEl = document.getElementById('emptyState');
+    const historyListEl = document.getElementById('historyList');
+    const historyCountEl = document.getElementById('historyCount');
+    const categoryFilterEl = document.getElementById('categoryFilter');
+    const itemModalEl = document.getElementById('itemModal');
+    const itemFormEl = document.getElementById('itemForm');
+    const deleteItemBtn = document.getElementById('deleteItemBtn');
+    const toastEl = document.getElementById('toast');
+
+    let toastTimer = null;
+
+    /**
+     * 商品データから最安値の購入記録を取得する
+     * @param {object} item
+     */
+    function getLowestPriceRecord(item) {
+      const records = Array.isArray(item.priceHistory) ? [...item.priceHistory] : [];
+      if (Number(item.price) > 0) {
+        records.push({
+          price: Number(item.price),
+          vendor: item.vendor || '',
+          event: item.event || '',
+          date: ''
+        });
+      }
+      if (records.length === 0) return null;
+      return records.reduce((min, cur) => (Number(cur.price) < Number(min.price) ? cur : min));
+    }
+
+    /**
+     * 購入履歴に単価記録を追加する（重複同条件は除外）
+     * @param {object} item
+     */
+    function recordPriceHistory(item) {
+      const price = Number(item.price || 0);
+      if (price <= 0) return;
+      if (!Array.isArray(item.priceHistory)) item.priceHistory = [];
+      const today = new Date().toISOString().slice(0, 10);
+      const last = item.priceHistory[item.priceHistory.length - 1];
+      if (last && last.price === price && (last.vendor || '') === (item.vendor || '') && (last.event || '') === (item.event || '')) {
+        return;
+      }
+      item.priceHistory.push({
+        price,
+        vendor: item.vendor || '',
+        event: item.event || '',
+        date: today
+      });
+    }
+
+    /**
+     * フィルター・検索を適用した在庫一覧を描画する
+     */
+    function renderInventory() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.items.filter(item => {
+        const matchesSearch =
+          !q ||
+          item.name.toLowerCase().includes(q) ||
+          (item.sku || '').toLowerCase().includes(q) ||
+          (item.location || '').toLowerCase().includes(q) ||
+          (item.vendor || '').toLowerCase().includes(q) ||
+          (item.event || '').toLowerCase().includes(q);
+
+        const matchesCategory = !state.category || item.category === state.category;
+
+        let matchesFilter = true;
+        if (state.filter === 'low') {
+          matchesFilter = item.qty > 0 && item.qty <= item.minQty;
+        } else if (state.filter === 'out') {
+          matchesFilter = item.qty === 0;
+        }
+        return matchesSearch && matchesCategory && matchesFilter;
+      });
+
+      inventoryListEl.innerHTML = '';
+      if (filtered.length === 0) {
+        emptyStateEl.classList.remove('hidden');
+        return;
+      }
+      emptyStateEl.classList.add('hidden');
+
+      for (const item of filtered) {
+        const isOut = item.qty === 0;
+        const isLow = item.qty > 0 && item.qty <= item.minQty;
+        const badgeHtml = isOut
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700">在庫切れ</span>'
+          : isLow
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700">要補充</span>'
+            : '';
+
+        const hasVolume = Number(item.volume) > 0;
+        const unitLabel = item.unit || '';
+        const volumeText = hasVolume ? `内容量: ${Number(item.volume).toLocaleString()}${unitLabel} ・ ` : '';
+        const totalVolumeText = hasVolume
+          ? `: ${(Number(item.volume) * Number(item.qty || 0)).toLocaleString()}${unitLabel}`
+          : '';
+
+        const lowest = getLowestPriceRecord(item);
+        const lowestText = lowest
+          ? `最安値: ¥${Number(lowest.price).toLocaleString()}${lowest.vendor ? ` (${lowest.vendor}${lowest.event ? `・${lowest.event}` : ''})` : ''}`
+          : '';
+        const purchaseMeta = [
+          item.vendor ? `購入先: ${item.vendor}` : '',
+          item.event ? `イベント: ${item.event}` : '',
+          item.price ? `現在単価: ¥${Number(item.price).toLocaleString()}` : ''
+        ].filter(Boolean).join(' ・ ');
+
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between gap-3';
+        card.innerHTML = `
+          <div class="min-w-0 flex-1 cursor-pointer" data-edit-id="${escapeHtml(item.id)}">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(item.name)}</h3>
+              ${badgeHtml}
+            </div>
+            <p class="text-xs text-slate-500 mt-1 truncate">
+              ${item.sku ? `SKU: ${escapeHtml(item.sku)} ・ ` : ''}${item.category ? `${escapeHtml(item.category)} ・ ` : ''}${volumeText}${item.location ? `${escapeHtml(item.location)} ・ ` : ''}発注点: ${item.minQty}
+            </p>
+            ${totalVolumeText ? `<p class="text-[11px] text-indigo-600 font-medium mt-0.5">総量${escapeHtml(totalVolumeText)}</p>` : ''}
+            ${purchaseMeta ? `<p class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHtml(purchaseMeta)}</p>` : ''}
+            ${lowestText ? `<p class="text-[11px] text-emerald-700 font-semibold mt-0.5 truncate">${escapeHtml(lowestText)}</p>` : ''}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-delta="-1"
+              data-id="${escapeHtml(item.id)}"
+              class="qty-btn w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-95 text-base font-bold text-slate-700 flex items-center justify-center"
+              aria-label="出庫 -1"
+            >−</button>
+            <div class="w-11 text-center">
+              <span class="text-base font-bold ${isOut ? 'text-rose-600' : isLow ? 'text-amber-600' : 'text-slate-900'}">${item.qty}</span>
+            </div>
+            <button
+              type="button"
+              data-delta="1"
+              data-id="${escapeHtml(item.id)}"
+              class="qty-btn w-10 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-base font-bold text-white flex items-center justify-center shadow-xs"
+              aria-label="入庫 +1"
+            >+</button>
+          </div>
+        `;
+        inventoryListEl.appendChild(card);
+      }
+    }
+
+    /**
+     * サマリー数値を描画する
+     */
+    function renderStats() {
+      const totalItems = state.items.length;
+      const totalQty = state.items.reduce((sum, i) => sum + Number(i.qty || 0), 0);
+      const lowStock = state.items.filter(i => Number(i.qty) <= Number(i.minQty)).length;
+
+      document.getElementById('statItems').textContent = totalItems.toLocaleString();
+      document.getElementById('statTotalQty').textContent = totalQty.toLocaleString();
+      document.getElementById('statLowStock').textContent = lowStock.toLocaleString();
+    }
+
+    /**
+     * カテゴリフィルターの選択肢を更新する
+     */
+    function renderCategories() {
+      const current = state.category;
+      const categories = [...new Set(state.items.map(i => i.category).filter(Boolean))].sort();
+      categoryFilterEl.innerHTML = '<option value="">全カテゴリ</option>' + categories
+        .map(cat => `<option value="${escapeHtml(cat)}"${cat === current ? ' selected' : ''}>${escapeHtml(cat)}</option>`)
+        .join('');
+    }
+
+    /**
+     * 入出庫履歴を追加する
+     */
+    function addHistory(itemName, delta, type) {
+      const now = new Date();
+      const timeStr = now.toTimeString().slice(0, 5);
+      state.history.unshift({ itemName, delta, type, timeStr });
+      state.history = state.history.slice(0, 100);
+    }
+
+    // トースト通知を表示する
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.remove('hidden', 'opacity-0');
+      toastEl.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('opacity-0');
+        setTimeout(() => toastEl.classList.add('hidden'), 200);
+      }, 2200);
+    }
+
+    /**
+     * 履歴一覧を描画する
+     */
+    function renderHistory() {
+      historyCountEl.textContent = `${state.history.length}件`;
+      if (state.history.length === 0) {
+        historyListEl.innerHTML = '<li class="py-4 text-center text-slate-400">まだ入出庫の記録はありません</li>';
+        return;
+      }
+      historyListEl.innerHTML = state.history.slice(0, 10).map(h => {
+        const sign = h.delta > 0 ? `+${h.delta}` : `${h.delta}`;
+        const color = h.delta > 0 ? 'text-emerald-600' : h.delta < 0 ? 'text-rose-600' : 'text-slate-600';
+        return `
+          <li class="py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="font-medium text-slate-800">${escapeHtml(h.itemName)}</span>
+              <span class="text-slate-400 ml-1.5">${escapeHtml(h.type)}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-bold ${color}">${sign}</span>
+              <span class="text-slate-400">${h.timeStr}</span>
+            </div>
+          </li>
+        `;
+      }).join('');
+    }
+
+    /**
+     * XSS対策のエスケープ処理
+     * @param {string} str
+     */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * モーダルを開く（新規または編集）
+     * @param {object|null} item
+     */
+    function openModal(item = null) {
+      itemFormEl.reset();
+      const lowestInfoEl = document.getElementById('lowestPriceInfo');
+      if (item) {
+        document.getElementById('modalTitle').textContent = '商品を編集';
+        document.getElementById('itemId').value = item.id;
+        document.getElementById('itemName').value = item.name;
+        document.getElementById('itemSku').value = item.sku || '';
+        document.getElementById('itemCategory').value = item.category || '';
+        document.getElementById('itemQty').value = item.qty;
+        document.getElementById('itemMinQty').value = item.minQty;
+        document.getElementById('itemPrice').value = item.price || 0;
+        document.getElementById('itemVolume').value = item.volume || '';
+        document.getElementById('itemUnit').value = item.unit || '';
+        document.getElementById('itemLocation').value = item.location || '';
+        document.getElementById('itemVendor').value = item.vendor || '';
+        document.getElementById('itemEvent').value = item.event || '';
+
+        const lowest = getLowestPriceRecord(item);
+        if (lowest) {
+          const detail = [lowest.vendor, lowest.event, lowest.date].filter(Boolean).join(' / ');
+          lowestInfoEl.textContent = `過去最安値: ¥${Number(lowest.price).toLocaleString()}${detail ? `（${detail}）` : ''}`;
+          lowestInfoEl.classList.remove('hidden');
+        } else {
+          lowestInfoEl.classList.add('hidden');
+        }
+        deleteItemBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('modalTitle').textContent = '商品を登録';
+        document.getElementById('itemId').value = '';
+        document.getElementById('itemVolume').value = '';
+        document.getElementById('itemUnit').value = '';
+        lowestInfoEl.classList.add('hidden');
+        deleteItemBtn.classList.add('hidden');
+      }
+      itemModalEl.classList.remove('hidden');
+      itemModalEl.classList.add('flex');
+    }
+
+    function closeModal() {
+      itemModalEl.classList.add('hidden');
+      itemModalEl.classList.remove('flex');
+    }
+
+    // イベント登録
+    document.getElementById('openAddModalBtn').addEventListener('click', () => openModal(null));
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+
+    // スマホ手順モーダル制御
+    const guideModalEl = document.getElementById('guideModal');
+    const closeGuideModal = () => {
+      guideModalEl.classList.add('hidden');
+      guideModalEl.classList.remove('flex');
+    };
+    document.getElementById('openGuideBtn').addEventListener('click', () => {
+      guideModalEl.classList.remove('hidden');
+      guideModalEl.classList.add('flex');
+    });
+    document.getElementById('closeGuideBtn').addEventListener('click', closeGuideModal);
+    document.getElementById('okGuideBtn').addEventListener('click', closeGuideModal);
+    guideModalEl.addEventListener('click', (e) => {
+      if (e.target === guideModalEl) closeGuideModal();
+    });
+
+    // JSONバックアップ出力
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      try {
+        const payload = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          items: state.items,
+          history: state.history
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `inventory_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('JSONバックアップを保存しました');
+      } catch (err) {
+        showToast('バックアップ作成に失敗しました');
+      }
+    });
+
+    // JSONバックアップ復元
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          if (!parsed || !Array.isArray(parsed.items)) {
+            showToast('形式が正しくありません');
+            return;
+          }
+          state.items = parsed.items;
+          state.history = Array.isArray(parsed.history) ? parsed.history.slice(0, 100) : [];
+          renderAll();
+          showToast('バックアップを復元しました');
+        } catch (err) {
+          showToast('JSONの読み込みに失敗しました');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+
+    inventoryListEl.addEventListener('click', (e) => {
+      const qtyBtn = e.target.closest('.qty-btn');
+      if (qtyBtn) {
+        const id = qtyBtn.dataset.id;
+        const delta = Number(qtyBtn.dataset.delta);
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+
+        const nextQty = Math.max(0, item.qty + delta);
+        const actualDelta = nextQty - item.qty;
+        if (actualDelta === 0) {
+          showToast('これ以上減らせません（在庫0）');
+          return;
+        }
+        item.qty = nextQty;
+        addHistory(item.name, actualDelta, actualDelta > 0 ? 'クイック入庫' : 'クイック出庫');
+        showToast(`${item.name}: ${actualDelta > 0 ? '+1' : '-1'} (残${item.qty})`);
+        renderAll();
+        return;
+      }
+
+      const editTarget = e.target.closest('[data-edit-id]');
+      if (editTarget) {
+        const item = state.items.find(i => i.id === editTarget.dataset.editId);
+        if (item) openModal(item);
+      }
+    });
+
+    itemFormEl.addEventListener('submit', (e) => {
+      e.preventDefault();
+      try {
+        const id = document.getElementById('itemId').value;
+        const payload = {
+          name: document.getElementById('itemName').value.trim(),
+          sku: document.getElementById('itemSku').value.trim(),
+          category: document.getElementById('itemCategory').value.trim(),
+          qty: Math.max(0, Number(document.getElementById('itemQty').value || 0)),
+          minQty: Math.max(0, Number(document.getElementById('itemMinQty').value || 0)),
+          price: Math.max(0, Number(document.getElementById('itemPrice').value || 0)),
+          volume: Math.max(0, Number(document.getElementById('itemVolume').value || 0)),
+          unit: document.getElementById('itemUnit').value,
+          location: document.getElementById('itemLocation').value.trim(),
+          vendor: document.getElementById('itemVendor').value.trim(),
+          event: document.getElementById('itemEvent').value.trim()
+        };
+
+        if (!payload.name) return;
+
+        if (id) {
+          const idx = state.items.findIndex(i => i.id === id);
+          if (idx !== -1) {
+            const prevQty = state.items[idx].qty;
+            const updated = { ...state.items[idx], ...payload };
+            recordPriceHistory(updated);
+            state.items[idx] = updated;
+            const diff = payload.qty - prevQty;
+            if (diff !== 0) addHistory(payload.name, diff, '編集調整');
+            showToast('商品情報を更新しました');
+          }
+        } else {
+          const newItem = {
+            id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+            priceHistory: [],
+            ...payload
+          };
+          recordPriceHistory(newItem);
+          state.items.unshift(newItem);
+          addHistory(payload.name, payload.qty, '新規登録');
+          showToast('商品を登録しました');
+        }
+
+        closeModal();
+        renderAll();
+      } catch (err) {
+        showToast('保存中にエラーが発生しました');
+      }
+    });
+
+    deleteItemBtn.addEventListener('click', () => {
+      const id = document.getElementById('itemId').value;
+      const target = state.items.find(i => i.id === id);
+      if (!target) return;
+      state.items = state.items.filter(i => i.id !== id);
+      addHistory(target.name, 0, '削除');
+      closeModal();
+      showToast('商品を削除しました');
+      renderAll();
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          const active = b.dataset.filter === state.filter;
+          b.className = active
+            ? 'filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-white shrink-0'
+            : 'filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0';
+        });
+        renderInventory();
+      });
+    });
+
+    categoryFilterEl.addEventListener('change', (e) => {
+      state.category = e.target.value;
+      renderInventory();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderInventory();
+    });
+
+    document.getElementById('resetDataBtn').addEventListener('click', () => {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        state.items = DEFAULT_ITEMS.map(item => ({ ...item, priceHistory: [...item.priceHistory] }));
+        state.history = [];
+        state.filter = 'all';
+        state.category = '';
+        state.search = '';
+        document.getElementById('searchInput').value = '';
+        saveState();
+        renderAll();
+        showToast('サンプルデータに初期化しました');
+      } catch (err) {
+        showToast('初期化中にエラーが発生しました');
+      }
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const headers = ['商品名', 'SKU', 'カテゴリ', '現在庫数', '発注点', '単価', '最安値', '最安値購入先', '最安値イベント', '購入先', '購入イベント', '内容量', '単位', '保管場所'];
+      const rows = state.items.map(i => {
+        const lowest = getLowestPriceRecord(i);
+        return [
+          i.name, i.sku, i.category, i.qty, i.minQty, i.price,
+          lowest ? lowest.price : '',
+          lowest ? lowest.vendor : '',
+          lowest ? lowest.event : '',
+          i.vendor || '', i.event || '',
+          i.volume || '', i.unit || '', i.location
+        ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+      });
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `inventory_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSVをダウンロードしました');
+    });
+
+    function renderAll() {
+      saveState();
+      renderCategories();
+      renderStats();
+      renderInventory();
+      renderHistory();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
