@@ -26,18 +26,25 @@
 
   <!-- ヘッダー -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-    <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+    <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2 flex-wrap">
       <div>
         <h1 class="text-lg font-bold tracking-tight text-slate-900">在庫管理</h1>
         <p id="saveStatus" class="text-xs text-slate-500">スマホ最適化・自動保存対応</p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 flex-wrap">
         <button
           id="openGuideBtn"
           type="button"
           class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-medium text-slate-700 transition"
         >
           スマホ手順
+        </button>
+        <button
+          id="openCloudBtn"
+          type="button"
+          class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-medium text-slate-700 transition"
+        >
+          クラウド同期
         </button>
         <button
           id="resetDataBtn"
@@ -88,9 +95,12 @@
         <input
           id="searchInput"
           type="search"
-          placeholder="商品名・SKU・保管場所で検索..."
+          placeholder="商品名・SKU・保管場所・購入先・イベントで検索..."
           class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
         />
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span id="cloudBadge" class="text-[11px] text-slate-500">ローカル保存モード</span>
       </div>
       <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
         <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-white shrink-0">すべて</button>
@@ -167,7 +177,7 @@
         </li>
         <li>
           <span class="font-semibold text-slate-900">注意点：</span>
-          自動保存はそのスマホのブラウザ内（<code class="px-1 py-0.5 rounded bg-slate-100">localStorage</code>）に保存されます。複数人で同時共有したい場合は、JSONバックアップを使うかクラウドDB連携が必要です。
+          自動保存はそのスマホのブラウザ内（<code class="px-1 py-0.5 rounded bg-slate-100">localStorage</code>）に保存されます。複数人で同時共有したい場合は、クラウド同期またはJSONバックアップをご利用ください。
         </li>
       </ol>
       <div class="pt-1 flex justify-end">
@@ -178,23 +188,60 @@
     </div>
   </div>
 
-  <!-- 商品追加・編集モーダル -->
-  <div id="itemModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-slate-950/50 backdrop-blur-xs p-0 sm:p-4">
-    <div class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl p-5 space-y-4">
+  <!-- クラウド同期（複数端末・チーム共有）モーダル -->
+  <div id="cloudModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4">
+    <div class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl p-5 space-y-3.5">
       <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">クラウド同期設定（共有用）</h2>
+        <button id="closeCloudBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Supabase の REST API（<code class="px-1 rounded bg-slate-100">inventory_rooms</code> テーブル）と接続すると、家族やチームで在庫を共有できます。未設定でも <code class="px-1 rounded bg-slate-100">localStorage</code> とJSONバックアップで動作します。
+      </p>
+      <div class="space-y-2.5">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Supabase Project URL</label>
+          <input id="cloudUrlInput" type="url" placeholder="https://xxxx.supabase.co" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Anon Public Key</label>
+          <input id="cloudKeyInput" type="password" placeholder="eyJhbGciOi..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">共有ルームID</label>
+          <input id="cloudRoomInput" type="text" placeholder="例：team-warehouse-01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+      </div>
+      <div class="flex items-center gap-2 pt-2 flex-wrap">
+        <button id="saveCloudBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+          設定を保存
+        </button>
+        <button id="pushCloudBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
+          クラウドへ送信
+        </button>
+        <button id="pullCloudBtn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50">
+          クラウドから取得
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 商品登録・編集モーダル -->
+  <div id="itemModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4">
+    <div class="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl p-5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
         <h2 id="modalTitle" class="text-base font-bold text-slate-900">商品を登録</h2>
         <button id="closeModalBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
       </div>
-
       <form id="itemForm" class="space-y-3">
-        <input type="hidden" id="itemId" />
+        <input id="itemId" type="hidden" />
         <div>
           <label class="block text-xs font-medium text-slate-700 mb-1">商品名 *</label>
           <input id="itemName" type="text" required placeholder="例：A4コピー用紙" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1">SKU / 型番</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1">SKU / 型番 / JAN</label>
             <input id="itemSku" type="text" placeholder="例：PAP-001" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
@@ -290,8 +337,8 @@
 
   <script>
     const STORAGE_KEY = 'inventory_app_state_v1';
+    const CLOUD_CONFIG_KEY = 'inventory_app_cloud_v1';
 
-    // 初期サンプルデータ
     const DEFAULT_ITEMS = [
       {
         id: '1', name: 'A4コピー用紙 (500枚)', sku: 'PAP-A4', category: '事務用品', qty: 18, minQty: 6, price: 480,
@@ -326,9 +373,6 @@
       }
     ];
 
-    /**
-     * localStorage から保存済み状態を読み込む
-     */
     function loadSavedState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -344,9 +388,6 @@
       }
     }
 
-    /**
-     * 現在の在庫・履歴を localStorage に自動保存する
-     */
     function saveState() {
       try {
         const nowIso = new Date().toISOString();
@@ -367,7 +408,6 @@
 
     const restored = loadSavedState();
 
-    // アプリケーション状態（localStorage 自動保存連携）
     const state = {
       filter: 'all',
       category: '',
@@ -376,7 +416,6 @@
       history: restored ? restored.history : []
     };
 
-    // 要素参照
     const inventoryListEl = document.getElementById('inventoryList');
     const emptyStateEl = document.getElementById('emptyState');
     const historyListEl = document.getElementById('historyList');
@@ -389,10 +428,6 @@
 
     let toastTimer = null;
 
-    /**
-     * 商品データから最安値の購入記録を取得する
-     * @param {object} item
-     */
     function getLowestPriceRecord(item) {
       const records = Array.isArray(item.priceHistory) ? [...item.priceHistory] : [];
       if (Number(item.price) > 0) {
@@ -407,10 +442,6 @@
       return records.reduce((min, cur) => (Number(cur.price) < Number(min.price) ? cur : min));
     }
 
-    /**
-     * 購入履歴に単価記録を追加する（重複同条件は除外）
-     * @param {object} item
-     */
     function recordPriceHistory(item) {
       const price = Number(item.price || 0);
       if (price <= 0) return;
@@ -428,9 +459,6 @@
       });
     }
 
-    /**
-     * フィルター・検索を適用した在庫一覧を描画する
-     */
     function renderInventory() {
       const q = state.search.trim().toLowerCase();
       const filtered = state.items.filter(item => {
@@ -525,9 +553,6 @@
       }
     }
 
-    /**
-     * サマリー数値を描画する
-     */
     function renderStats() {
       const totalItems = state.items.length;
       const totalQty = state.items.reduce((sum, i) => sum + Number(i.qty || 0), 0);
@@ -538,9 +563,6 @@
       document.getElementById('statLowStock').textContent = lowStock.toLocaleString();
     }
 
-    /**
-     * カテゴリフィルターの選択肢を更新する
-     */
     function renderCategories() {
       const current = state.category;
       const categories = [...new Set(state.items.map(i => i.category).filter(Boolean))].sort();
@@ -549,9 +571,6 @@
         .join('');
     }
 
-    /**
-     * 入出庫履歴を追加する
-     */
     function addHistory(itemName, delta, type) {
       const now = new Date();
       const timeStr = now.toTimeString().slice(0, 5);
@@ -559,7 +578,6 @@
       state.history = state.history.slice(0, 100);
     }
 
-    // トースト通知を表示する
     function showToast(message) {
       toastEl.textContent = message;
       toastEl.classList.remove('hidden', 'opacity-0');
@@ -571,9 +589,6 @@
       }, 2200);
     }
 
-    /**
-     * 履歴一覧を描画する
-     */
     function renderHistory() {
       historyCountEl.textContent = `${state.history.length}件`;
       if (state.history.length === 0) {
@@ -598,10 +613,6 @@
       }).join('');
     }
 
-    /**
-     * XSS対策のエスケープ処理
-     * @param {string} str
-     */
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -611,10 +622,6 @@
         .replace(/'/g, '&#39;');
     }
 
-    /**
-     * モーダルを開く（新規または編集）
-     * @param {object|null} item
-     */
     function openModal(item = null) {
       itemFormEl.reset();
       const lowestInfoEl = document.getElementById('lowestPriceInfo');
@@ -659,12 +666,121 @@
       itemModalEl.classList.remove('flex');
     }
 
-    // イベント登録
+    // --- 6. クラウド同期（Supabase REST API 連携） ---
+    const cloudModalEl = document.getElementById('cloudModal');
+    const cloudBadgeEl = document.getElementById('cloudBadge');
+
+    function loadCloudConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY) || '{}');
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function updateCloudBadge() {
+      const cfg = loadCloudConfig();
+      if (cfg.url && cfg.key && cfg.room) {
+        cloudBadgeEl.textContent = `クラウド連携: ${cfg.room}`;
+        cloudBadgeEl.className = 'text-[11px] font-semibold text-emerald-700';
+      } else {
+        cloudBadgeEl.textContent = 'ローカル保存モード';
+        cloudBadgeEl.className = 'text-[11px] text-slate-500';
+      }
+    }
+
+    async function pushToCloud() {
+      const cfg = loadCloudConfig();
+      if (!cfg.url || !cfg.key || !cfg.room) {
+        showToast('先にクラウド設定（URL・Key・ルームID）を保存してください');
+        return;
+      }
+      const endpoint = `${cfg.url.replace(/\/+$/, '')}/rest/v1/inventory_rooms`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          apikey: cfg.key,
+          Authorization: `Bearer ${cfg.key}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates'
+        },
+        body: JSON.stringify([{
+          room_id: cfg.room,
+          payload: { items: state.items, history: state.history },
+          updated_at: new Date().toISOString()
+        }])
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      showToast('クラウドへ在庫データを送信しました');
+    }
+
+    async function pullFromCloud() {
+      const cfg = loadCloudConfig();
+      if (!cfg.url || !cfg.key || !cfg.room) {
+        showToast('先にクラウド設定（URL・Key・ルームID）を保存してください');
+        return;
+      }
+      const endpoint = `${cfg.url.replace(/\/+$/, '')}/rest/v1/inventory_rooms?room_id=eq.${encodeURIComponent(cfg.room)}&select=payload`;
+      const res = await fetch(endpoint, {
+        headers: {
+          apikey: cfg.key,
+          Authorization: `Bearer ${cfg.key}`
+        }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = await res.json();
+      const payload = rows?.[0]?.payload;
+      if (!payload || !Array.isArray(payload.items)) {
+        showToast('クラウド上に該当ルームのデータがありません');
+        return;
+      }
+      state.items = payload.items;
+      state.history = Array.isArray(payload.history) ? payload.history.slice(0, 100) : [];
+      renderAll();
+      showToast('クラウドから最新在庫を取得しました');
+    }
+
+    document.getElementById('openCloudBtn').addEventListener('click', () => {
+      const cfg = loadCloudConfig();
+      document.getElementById('cloudUrlInput').value = cfg.url || '';
+      document.getElementById('cloudKeyInput').value = cfg.key || '';
+      document.getElementById('cloudRoomInput').value = cfg.room || '';
+      cloudModalEl.classList.remove('hidden');
+      cloudModalEl.classList.add('flex');
+    });
+    document.getElementById('closeCloudBtn').addEventListener('click', () => {
+      cloudModalEl.classList.add('hidden');
+      cloudModalEl.classList.remove('flex');
+    });
+    document.getElementById('saveCloudBtn').addEventListener('click', () => {
+      const cfg = {
+        url: document.getElementById('cloudUrlInput').value.trim(),
+        key: document.getElementById('cloudKeyInput').value.trim(),
+        room: document.getElementById('cloudRoomInput').value.trim()
+      };
+      localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cfg));
+      updateCloudBadge();
+      showToast('クラウド同期設定を保存しました');
+    });
+    document.getElementById('pushCloudBtn').addEventListener('click', async () => {
+      try {
+        await pushToCloud();
+      } catch (err) {
+        showToast(`送信失敗: ${err.message}`);
+      }
+    });
+    document.getElementById('pullCloudBtn').addEventListener('click', async () => {
+      try {
+        await pullFromCloud();
+      } catch (err) {
+        showToast(`取得失敗: ${err.message}`);
+      }
+    });
+
     document.getElementById('openAddModalBtn').addEventListener('click', () => openModal(null));
     document.getElementById('closeModalBtn').addEventListener('click', closeModal);
     document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
 
-    // スマホ手順モーダル制御
     const guideModalEl = document.getElementById('guideModal');
     const closeGuideModal = () => {
       guideModalEl.classList.add('hidden');
@@ -680,7 +796,6 @@
       if (e.target === guideModalEl) closeGuideModal();
     });
 
-    // JSONバックアップ出力
     document.getElementById('exportJsonBtn').addEventListener('click', () => {
       try {
         const payload = {
@@ -702,7 +817,6 @@
       }
     });
 
-    // JSONバックアップ復元
     document.getElementById('importJsonInput').addEventListener('change', (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
@@ -882,6 +996,7 @@
 
     function renderAll() {
       saveState();
+      updateCloudBadge();
       renderCategories();
       renderStats();
       renderInventory();
