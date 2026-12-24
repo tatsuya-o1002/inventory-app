@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>在庫管理アプリ</title>
+  <title>在庫管理アプリ（リアルタイム数値対応）</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,67 +26,61 @@
 
   <!-- ヘッダー -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-    <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2 flex-wrap">
+    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2 flex-wrap">
       <div>
-        <h1 class="text-lg font-bold tracking-tight text-slate-900">在庫管理</h1>
-        <p id="saveStatus" class="text-xs text-slate-500">スマホ最適化・自動保存対応</p>
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg font-bold tracking-tight text-slate-900">在庫管理</h1>
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            LIVE集計
+          </span>
+        </div>
+        <p id="saveStatus" class="text-xs text-slate-500">自動保存・別タブ即時反映</p>
       </div>
       <div class="flex items-center gap-1.5 flex-wrap">
-        <button
-          id="openGuideBtn"
-          type="button"
-          class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-medium text-slate-700 transition"
-        >
-          スマホ手順
-        </button>
-        <button
-          id="openCloudBtn"
-          type="button"
-          class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-medium text-slate-700 transition"
-        >
-          クラウド同期
-        </button>
-        <button
-          id="resetDataBtn"
-          type="button"
-          class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-medium text-slate-600 transition"
-          title="初期サンプルに戻す"
-        >
-          初期化
-        </button>
-        <button
-          id="exportCsvBtn"
-          type="button"
-          class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-medium text-slate-700 transition"
-        >
-          CSV出力
-        </button>
-        <button
-          id="openAddModalBtn"
-          type="button"
-          class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-xs font-semibold text-white shadow-sm transition"
-        >
-          + 商品追加
-        </button>
+        <button id="openGuideBtn" type="button" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-medium text-slate-700 transition">スマホ手順</button>
+        <button id="openCloudBtn" type="button" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-medium text-slate-700 transition">クラウド同期</button>
+        <button id="resetDataBtn" type="button" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-medium text-slate-600 transition">初期化</button>
+        <button id="exportCsvBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-xs font-medium text-slate-700 transition">CSV出力</button>
+        <button id="openAddModalBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-xs font-semibold text-white shadow-sm transition">+ 商品追加</button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
-    <!-- サマリーカード -->
-    <section class="grid grid-cols-3 gap-2.5 sm:gap-3">
+  <main class="max-w-4xl mx-auto px-4 pt-4 space-y-4">
+    <!-- 全体リアルタイムサマリー -->
+    <section class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
       <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
         <p class="text-[11px] font-medium text-slate-500">登録品目</p>
-        <p id="statItems" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">0</p>
+        <p id="statItems" class="text-xl font-bold text-slate-900 mt-0.5 tabular-nums">0</p>
       </div>
       <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
         <p class="text-[11px] font-medium text-slate-500">総在庫数</p>
-        <p id="statTotalQty" class="text-xl sm:text-2xl font-bold text-indigo-600 mt-0.5">0</p>
+        <p id="statTotalQty" class="text-xl font-bold text-indigo-600 mt-0.5 tabular-nums">0</p>
       </div>
       <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
-        <p class="text-[11px] font-medium text-slate-500">要補充アラート</p>
-        <p id="statLowStock" class="text-xl sm:text-2xl font-bold text-amber-600 mt-0.5">0</p>
+        <p class="text-[11px] font-medium text-slate-500">在庫評価額</p>
+        <p id="statTotalValue" class="text-xl font-bold text-slate-900 mt-0.5 tabular-nums">¥0</p>
       </div>
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+        <p class="text-[11px] font-medium text-slate-500">要補充（0除く）</p>
+        <p id="statLowStock" class="text-xl font-bold text-amber-600 mt-0.5 tabular-nums">0</p>
+      </div>
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm col-span-2 sm:col-span-1">
+        <p class="text-[11px] font-medium text-slate-500">在庫切れ</p>
+        <p id="statOutStock" class="text-xl font-bold text-rose-600 mt-0.5 tabular-nums">0</p>
+      </div>
+    </section>
+
+    <!-- 変動数値バー（履歴ベース） -->
+    <section class="bg-white rounded-2xl px-4 py-3 border border-slate-200/80 shadow-sm flex items-center justify-between gap-3 flex-wrap text-xs">
+      <div class="flex items-center gap-4 flex-wrap">
+        <span class="text-slate-500 font-medium">履歴集計（直近100件）:</span>
+        <span class="tabular-nums text-emerald-700 font-semibold">入庫合計 <strong id="statInQty">+0</strong></span>
+        <span class="tabular-nums text-rose-700 font-semibold">出庫合計 <strong id="statOutQty">-0</strong></span>
+        <span class="tabular-nums text-slate-800 font-semibold">純増減 <strong id="statNetQty">0</strong></span>
+      </div>
+      <span id="lastSyncClock" class="text-[11px] text-slate-400 tabular-nums">最終更新: --:--:--</span>
     </section>
 
     <!-- 検索・フィルター -->
@@ -99,13 +93,17 @@
           class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
         />
       </div>
-      <div class="flex items-center justify-between gap-2">
-        <span id="cloudBadge" class="text-[11px] text-slate-500">ローカル保存モード</span>
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="cloudBadge" class="text-[11px] text-slate-500">ローカル保存モード</span>
+          <span id="realtimeBadge" class="text-[11px] text-slate-400">リアルタイム: 未接続</span>
+        </div>
+        <span id="filteredSummary" class="text-[11px] font-medium text-indigo-700 tabular-nums">表示中: 0品目 / 0点 / ¥0</span>
       </div>
       <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
-        <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-white shrink-0">すべて</button>
-        <button data-filter="low" class="filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">要補充</button>
-        <button data-filter="out" class="filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">在庫切れ</button>
+        <button type="button" data-filter="all" aria-pressed="true" class="filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-white shrink-0">すべて</button>
+        <button type="button" data-filter="low" aria-pressed="false" class="filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">要補充</button>
+        <button type="button" data-filter="out" aria-pressed="false" class="filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0">在庫切れ</button>
         <select id="categoryFilter" class="ml-auto rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:outline-none shrink-0">
           <option value="">全カテゴリ</option>
         </select>
@@ -130,23 +128,17 @@
       <ul id="historyList" class="divide-y divide-slate-100 text-xs"></ul>
     </section>
 
-    <!-- バックアップ・復元（別端末への移行用） -->
+    <!-- バックアップ・復元 -->
     <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-2.5">
       <div class="flex items-center justify-between">
         <h2 class="text-sm font-bold text-slate-900">データバックアップ（JSON）</h2>
         <span class="text-[11px] text-slate-400">端末間移行・保険用</span>
       </div>
       <p class="text-xs text-slate-500">
-        自動保存はスマホのブラウザ内に記録されます。機種変更や別ブラウザへ移す場合はJSONで書き出して読み込んでください。
+        自動保存はブラウザ内に記録されます。別端末へ移す場合はJSONで書き出して読み込んでください。
       </p>
       <div class="flex items-center gap-2 pt-1">
-        <button
-          id="exportJsonBtn"
-          type="button"
-          class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 transition"
-        >
-          バックアップ保存
-        </button>
+        <button id="exportJsonBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 transition">バックアップ保存</button>
         <label class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer transition">
           復元する
           <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
@@ -163,32 +155,18 @@
         <button id="closeGuideBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
       </div>
       <ol class="space-y-3 text-xs text-slate-700 list-decimal pl-4 leading-relaxed">
-        <li>
-          <span class="font-semibold text-slate-900">無料ホスティングに配置：</span>
-          GitHub Pages・Netlify・Vercel などに <code class="px-1 py-0.5 rounded bg-slate-100">inventory_app.html</code> をアップロードしてURLを発行します。
-        </li>
-        <li>
-          <span class="font-semibold text-slate-900">iPhone（Safari）：</span>
-          URLを開き、共有ボタン →「ホーム画面に追加」をタップします。
-        </li>
-        <li>
-          <span class="font-semibold text-slate-900">Android（Chrome）：</span>
-          URLを開き、右上のメニュー →「ホーム画面に追加」または「アプリをインストール」をタップします。
-        </li>
-        <li>
-          <span class="font-semibold text-slate-900">注意点：</span>
-          自動保存はそのスマホのブラウザ内（<code class="px-1 py-0.5 rounded bg-slate-100">localStorage</code>）に保存されます。複数人で同時共有したい場合は、クラウド同期またはJSONバックアップをご利用ください。
-        </li>
+        <li>無料ホスティングに配置してURLを開きます。</li>
+        <li>iPhone（Safari）：共有ボタン →「ホーム画面に追加」。</li>
+        <li>Android（Chrome）：メニュー →「ホーム画面に追加」。</li>
+        <li>複数人で同時共有する場合は「クラウド同期」から自動取得を有効にしてください。</li>
       </ol>
       <div class="pt-1 flex justify-end">
-        <button id="okGuideBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">
-          閉じる
-        </button>
+        <button id="okGuideBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">閉じる</button>
       </div>
     </div>
   </div>
 
-  <!-- クラウド同期（複数端末・チーム共有）モーダル -->
+  <!-- クラウド同期モーダル -->
   <div id="cloudModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/50 p-0 sm:p-4">
     <div class="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl p-5 space-y-3.5">
       <div class="flex items-center justify-between">
@@ -196,33 +174,33 @@
         <button id="closeCloudBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700">✕</button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed">
-        Supabase の REST API（<code class="px-1 rounded bg-slate-100">inventory_rooms</code> テーブル）と接続すると、家族やチームで在庫を共有できます。未設定でも <code class="px-1 rounded bg-slate-100">localStorage</code> とJSONバックアップで動作します。
+        Supabase の <code class="px-1 rounded bg-slate-100">inventory_rooms</code> テーブルと連携します。未設定でもローカル自動保存と別タブ即時反映は動作します。
       </p>
       <div class="space-y-2.5">
         <div>
           <label class="block text-xs font-medium text-slate-700 mb-1">Supabase Project URL</label>
-          <input id="cloudUrlInput" type="url" placeholder="https://xxxx.supabase.co" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="cloudUrlInput" type="url" placeholder="https://xxxx.supabase.co" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-700 mb-1">Anon Public Key</label>
-          <input id="cloudKeyInput" type="password" placeholder="eyJhbGciOi..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="cloudKeyInput" type="password" placeholder="eyJhbGciOi..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-700 mb-1">共有ルームID</label>
-          <input id="cloudRoomInput" type="text" placeholder="例：team-warehouse-01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="cloudRoomInput" type="text" placeholder="例：team-warehouse-01" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
         </div>
+        <label class="flex items-center gap-2 text-xs text-slate-700 pt-1">
+          <input id="cloudAutoPollInput" type="checkbox" class="rounded border-slate-300" />
+          15秒ごとにクラウドから最新数値を自動取得する
+        </label>
       </div>
       <div class="flex items-center gap-2 pt-2 flex-wrap">
-        <button id="saveCloudBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
-          設定を保存
-        </button>
-        <button id="pushCloudBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
-          クラウドへ送信
-        </button>
-        <button id="pullCloudBtn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50">
-          クラウドから取得
-        </button>
+        <button id="saveCloudBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">設定を保存</button>
+        <button id="connectRealtimeBtn" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">リアルタイム接続</button>
+        <button id="pushCloudBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">クラウドへ送信</button>
+        <button id="pullCloudBtn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50">クラウドから取得</button>
       </div>
+      <p id="realtimeStatus" class="text-[11px] text-slate-500">リアルタイム状態: 未接続</p>
     </div>
   </div>
 
@@ -237,16 +215,16 @@
         <input id="itemId" type="hidden" />
         <div>
           <label class="block text-xs font-medium text-slate-700 mb-1">商品名 *</label>
-          <input id="itemName" type="text" required placeholder="例：A4コピー用紙" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="itemName" type="text" required placeholder="例：A4コピー用紙" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">SKU / 型番 / JAN</label>
-            <input id="itemSku" type="text" placeholder="例：PAP-001" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="itemSku" type="text" placeholder="例：PAP-001" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">カテゴリ</label>
-            <input id="itemCategory" type="text" list="categorySuggestions" placeholder="例：事務用品" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="itemCategory" type="text" list="categorySuggestions" placeholder="例：事務用品" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
             <datalist id="categorySuggestions">
               <option value="事務用品"></option>
               <option value="梱包資材"></option>
@@ -258,30 +236,31 @@
         <div class="grid grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">現在庫数 *</label>
-            <input id="itemQty" type="number" min="0" required value="10" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="itemQty" type="number" min="0" required value="10" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">発注点</label>
-            <input id="itemMinQty" type="number" min="0" value="5" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="itemMinQty" type="number" min="0" value="5" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">単価 (円)</label>
-            <input id="itemPrice" type="number" min="0" value="0" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="itemPrice" type="number" min="0" value="0" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">内容量（1点あたり）</label>
-            <input id="itemVolume" type="number" min="0" step="any" placeholder="例：500" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="itemVolume" type="number" min="0" step="any" placeholder="例：500" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">単位</label>
-            <select id="itemUnit" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <select id="itemUnit" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm">
               <option value="">なし</option>
               <option value="mL">mL</option>
               <option value="L">L</option>
               <option value="g">g</option>
               <option value="kg">kg</option>
+              <option value="m">m</option>
               <option value="個">個</option>
               <option value="枚">枚</option>
               <option value="本">本</option>
@@ -291,44 +270,24 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-700 mb-1">保管場所</label>
-          <input id="itemLocation" type="text" placeholder="例：倉庫A-2棚" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="itemLocation" type="text" placeholder="例：倉庫A-2棚" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">購入先</label>
-            <input id="itemVendor" type="text" list="vendorSuggestions" placeholder="例：Amazon / 〇〇商店" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            <datalist id="vendorSuggestions">
-              <option value="Amazon"></option>
-              <option value="楽天市場"></option>
-              <option value="モノタロウ"></option>
-              <option value="ホームセンター"></option>
-            </datalist>
+            <input id="itemVendor" type="text" placeholder="例：Amazon" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">購入イベント</label>
-            <input id="itemEvent" type="text" list="eventSuggestions" placeholder="例：セール / 展示会" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            <datalist id="eventSuggestions">
-              <option value="通常購入"></option>
-              <option value="プライムデー"></option>
-              <option value="楽天スーパーSALE"></option>
-              <option value="ブラックフライデー"></option>
-              <option value="展示会・即売会"></option>
-            </datalist>
+            <input id="itemEvent" type="text" placeholder="例：セール" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm" />
           </div>
         </div>
         <div id="lowestPriceInfo" class="hidden rounded-xl bg-emerald-50 border border-emerald-200/80 px-3 py-2 text-xs text-emerald-800"></div>
-
         <div class="flex items-center justify-between pt-2 gap-2">
-          <button id="deleteItemBtn" type="button" class="hidden px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100">
-            削除
-          </button>
+          <button id="deleteItemBtn" type="button" class="hidden px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100">削除</button>
           <div class="flex items-center gap-2 ml-auto">
-            <button id="cancelModalBtn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-medium hover:bg-slate-50">
-              キャンセル
-            </button>
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 active:scale-95">
-              保存する
-            </button>
+            <button id="cancelModalBtn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-medium hover:bg-slate-50">キャンセル</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 active:scale-95">保存する</button>
           </div>
         </div>
       </form>
@@ -340,38 +299,30 @@
     const CLOUD_CONFIG_KEY = 'inventory_app_cloud_v1';
 
     const DEFAULT_ITEMS = [
-      {
-        id: '1', name: 'A4コピー用紙 (500枚)', sku: 'PAP-A4', category: '事務用品', qty: 18, minQty: 6, price: 480,
-        volume: 500, unit: '枚', location: '棚A-1', vendor: 'モノタロウ', event: '通常購入',
-        priceHistory: [
-          { price: 520, vendor: 'Amazon', event: '通常購入', date: '2026-10-05' },
-          { price: 480, vendor: 'モノタロウ', event: '通常購入', date: '2026-11-20' }
-        ]
-      },
-      {
-        id: '2', name: '宅配段ボール 80サイズ', sku: 'BOX-080', category: '梱包資材', qty: 4, minQty: 10, price: 120,
-        volume: 1, unit: '個', location: '倉庫B', vendor: '楽天市場', event: '楽天スーパーSALE',
-        priceHistory: [
-          { price: 145, vendor: '楽天市場', event: '通常購入', date: '2026-09-12' },
-          { price: 120, vendor: '楽天市場', event: '楽天スーパーSALE', date: '2026-12-04' }
-        ]
-      },
-      {
-        id: '3', name: 'OPPテープ 48mm', sku: 'TAP-048', category: '梱包資材', qty: 0, minQty: 5, price: 150,
-        volume: 50, unit: 'mL', location: '棚A-3', vendor: 'ホームセンター', event: 'ブラックフライデー',
-        priceHistory: [
-          { price: 150, vendor: 'ホームセンター', event: 'ブラックフライデー', date: '2026-11-28' }
-        ]
-      },
-      {
-        id: '4', name: 'アルコール除菌液', sku: 'LIQ-ALC', category: '飲料・備品', qty: 12, minQty: 4, price: 1980,
-        volume: 500, unit: 'mL', location: '給湯室', vendor: 'Amazon', event: 'プライムデー',
-        priceHistory: [
-          { price: 2380, vendor: 'Amazon', event: '通常購入', date: '2026-06-10' },
-          { price: 1980, vendor: 'Amazon', event: 'プライムデー', date: '2026-07-16' }
-        ]
-      }
+      { id: '1', name: 'A4コピー用紙 (500枚)', sku: 'PAP-A4', category: '事務用品', qty: 18, minQty: 6, price: 480, volume: 500, unit: '枚', location: '棚A-1', vendor: 'モノタロウ', event: '通常購入', priceHistory: [{ price: 480, vendor: 'モノタロウ', event: '通常購入', date: '2026-11-20' }] },
+      { id: '2', name: '宅配段ボール 80サイズ', sku: 'BOX-080', category: '梱包資材', qty: 4, minQty: 10, price: 120, volume: 1, unit: '個', location: '倉庫B', vendor: '楽天市場', event: '楽天スーパーSALE', priceHistory: [{ price: 120, vendor: '楽天市場', event: '楽天スーパーSALE', date: '2026-12-04' }] },
+      { id: '3', name: 'OPPテープ 48mm', sku: 'TAP-048', category: '梱包資材', qty: 0, minQty: 5, price: 150, volume: 50, unit: 'm', location: '棚A-3', vendor: 'ホームセンター', event: 'ブラックフライデー', priceHistory: [{ price: 150, vendor: 'ホームセンター', event: 'ブラックフライデー', date: '2026-11-28' }] },
+      { id: '4', name: 'アルコール除菌液', sku: 'LIQ-ALC', category: '飲料・備品', qty: 12, minQty: 4, price: 1980, volume: 500, unit: 'mL', location: '給湯室', vendor: 'Amazon', event: 'プライムデー', priceHistory: [{ price: 1980, vendor: 'Amazon', event: 'プライムデー', date: '2026-07-16' }] }
     ];
+
+    function sanitizeItems(rawItems) {
+      if (!Array.isArray(rawItems)) return [];
+      return rawItems.filter(i => i && typeof i.name === 'string').map((i, idx) => ({
+        id: String(i.id ?? `${Date.now()}_${idx}`),
+        name: i.name.trim(),
+        sku: String(i.sku ?? ''),
+        category: String(i.category ?? ''),
+        qty: Math.max(0, Number(i.qty) || 0),
+        minQty: Math.max(0, Number(i.minQty) || 0),
+        price: Math.max(0, Number(i.price) || 0),
+        volume: Math.max(0, Number(i.volume) || 0),
+        unit: String(i.unit ?? ''),
+        location: String(i.location ?? ''),
+        vendor: String(i.vendor ?? ''),
+        event: String(i.event ?? ''),
+        priceHistory: Array.isArray(i.priceHistory) ? i.priceHistory : []
+      }));
+    }
 
     function loadSavedState() {
       try {
@@ -380,40 +331,24 @@
         const parsed = JSON.parse(raw);
         if (!parsed || !Array.isArray(parsed.items)) return null;
         return {
-          items: parsed.items,
-          history: Array.isArray(parsed.history) ? parsed.history.slice(0, 100) : []
+          items: sanitizeItems(parsed.items),
+          history: Array.isArray(parsed.history) ? parsed.history.slice(0, 100) : [],
+          updatedAt: parsed.updatedAt || null
         };
-      } catch (err) {
+      } catch (_) {
         return null;
       }
     }
 
-    function saveState() {
-      try {
-        const nowIso = new Date().toISOString();
-        const payload = {
-          items: state.items,
-          history: state.history.slice(0, 100),
-          updatedAt: nowIso
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-        const statusEl = document.getElementById('saveStatus');
-        if (statusEl) {
-          statusEl.textContent = `自動保存済み（${nowIso.slice(11, 16)}）`;
-        }
-      } catch (err) {
-        showToast('自動保存に失敗しました（ストレージ容量を確認してください）');
-      }
-    }
-
     const restored = loadSavedState();
-
     const state = {
       filter: 'all',
       category: '',
       search: '',
       items: restored ? restored.items : DEFAULT_ITEMS.map(item => ({ ...item, priceHistory: [...item.priceHistory] })),
-      history: restored ? restored.history : []
+      history: restored ? restored.history : [],
+      updatedAt: restored?.updatedAt || new Date().toISOString(),
+      cloudUpdatedAt: null
     };
 
     const inventoryListEl = document.getElementById('inventoryList');
@@ -425,19 +360,52 @@
     const itemFormEl = document.getElementById('itemForm');
     const deleteItemBtn = document.getElementById('deleteItemBtn');
     const toastEl = document.getElementById('toast');
+    const cloudModalEl = document.getElementById('cloudModal');
+    const guideModalEl = document.getElementById('guideModal');
 
     let toastTimer = null;
+    let pollTimer = null;
+    let autoPushTimer = null;
+    let realtimeSocket = null;
+    let isApplyingRemote = false;
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.remove('hidden', 'opacity-0');
+      toastEl.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add('opacity-0');
+        setTimeout(() => toastEl.classList.add('hidden'), 200);
+      }, 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function saveState() {
+      try {
+        const nowIso = new Date().toISOString();
+        state.updatedAt = nowIso;
+        const payload = {
+          items: state.items,
+          history: state.history.slice(0, 100),
+          updatedAt: nowIso
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        document.getElementById('saveStatus').textContent = `自動保存済み（${nowIso.slice(11, 19)}）`;
+        document.getElementById('lastSyncClock').textContent = `最終更新: ${nowIso.slice(11, 19)}`;
+      } catch (_) {
+        showToast('自動保存に失敗しました');
+      }
+    }
 
     function getLowestPriceRecord(item) {
       const records = Array.isArray(item.priceHistory) ? [...item.priceHistory] : [];
-      if (Number(item.price) > 0) {
-        records.push({
-          price: Number(item.price),
-          vendor: item.vendor || '',
-          event: item.event || '',
-          date: ''
-        });
-      }
+      if (Number(item.price) > 0) records.push({ price: Number(item.price), vendor: item.vendor || '', event: item.event || '', date: '' });
       if (records.length === 0) return null;
       return records.reduce((min, cur) => (Number(cur.price) < Number(min.price) ? cur : min));
     }
@@ -448,38 +416,67 @@
       if (!Array.isArray(item.priceHistory)) item.priceHistory = [];
       const today = new Date().toISOString().slice(0, 10);
       const last = item.priceHistory[item.priceHistory.length - 1];
-      if (last && last.price === price && (last.vendor || '') === (item.vendor || '') && (last.event || '') === (item.event || '')) {
-        return;
-      }
-      item.priceHistory.push({
-        price,
-        vendor: item.vendor || '',
-        event: item.event || '',
-        date: today
+      if (last && last.price === price && (last.vendor || '') === (item.vendor || '') && (last.event || '') === (item.event || '')) return;
+      item.priceHistory.push({ price, vendor: item.vendor || '', event: item.event || '', date: today });
+    }
+
+    function addHistory(itemName, delta, type) {
+      const now = new Date();
+      state.history.unshift({
+        itemName,
+        delta,
+        type,
+        dateStr: now.toISOString().slice(5, 10),
+        timeStr: now.toTimeString().slice(0, 8)
+      });
+      state.history = state.history.slice(0, 100);
+    }
+
+    function getFilteredItems() {
+      const q = state.search.trim().toLowerCase();
+      return state.items.filter(item => {
+        const matchesSearch = !q || [item.name, item.sku, item.location, item.vendor, item.event]
+          .some(v => String(v || '').toLowerCase().includes(q));
+        const matchesCategory = !state.category || item.category === state.category;
+        let matchesFilter = true;
+        if (state.filter === 'low') matchesFilter = item.qty > 0 && item.qty <= item.minQty;
+        else if (state.filter === 'out') matchesFilter = item.qty === 0;
+        return matchesSearch && matchesCategory && matchesFilter;
       });
     }
 
+    function renderStats() {
+      const totalItems = state.items.length;
+      const totalQty = state.items.reduce((s, i) => s + Number(i.qty || 0), 0);
+      const totalValue = state.items.reduce((s, i) => s + Number(i.qty || 0) * Number(i.price || 0), 0);
+      const lowStock = state.items.filter(i => Number(i.qty) > 0 && Number(i.qty) <= Number(i.minQty)).length;
+      const outStock = state.items.filter(i => Number(i.qty) === 0).length;
+
+      document.getElementById('statItems').textContent = totalItems.toLocaleString();
+      document.getElementById('statTotalQty').textContent = totalQty.toLocaleString();
+      document.getElementById('statTotalValue').textContent = `¥${totalValue.toLocaleString()}`;
+      document.getElementById('statLowStock').textContent = lowStock.toLocaleString();
+      document.getElementById('statOutStock').textContent = outStock.toLocaleString();
+
+      let inQty = 0;
+      let outQty = 0;
+      for (const h of state.history) {
+        const d = Number(h.delta || 0);
+        if (d > 0) inQty += d;
+        else if (d < 0) outQty += Math.abs(d);
+      }
+      const net = inQty - outQty;
+      document.getElementById('statInQty').textContent = `+${inQty.toLocaleString()}`;
+      document.getElementById('statOutQty').textContent = `-${outQty.toLocaleString()}`;
+      document.getElementById('statNetQty').textContent = `${net >= 0 ? '+' : ''}${net.toLocaleString()}`;
+    }
+
     function renderInventory() {
-      const q = state.search.trim().toLowerCase();
-      const filtered = state.items.filter(item => {
-        const matchesSearch =
-          !q ||
-          item.name.toLowerCase().includes(q) ||
-          (item.sku || '').toLowerCase().includes(q) ||
-          (item.location || '').toLowerCase().includes(q) ||
-          (item.vendor || '').toLowerCase().includes(q) ||
-          (item.event || '').toLowerCase().includes(q);
-
-        const matchesCategory = !state.category || item.category === state.category;
-
-        let matchesFilter = true;
-        if (state.filter === 'low') {
-          matchesFilter = item.qty > 0 && item.qty <= item.minQty;
-        } else if (state.filter === 'out') {
-          matchesFilter = item.qty === 0;
-        }
-        return matchesSearch && matchesCategory && matchesFilter;
-      });
+      const filtered = getFilteredItems();
+      const fQty = filtered.reduce((s, i) => s + Number(i.qty || 0), 0);
+      const fVal = filtered.reduce((s, i) => s + Number(i.qty || 0) * Number(i.price || 0), 0);
+      document.getElementById('filteredSummary').textContent =
+        `表示中: ${filtered.length.toLocaleString()}品目 / ${fQty.toLocaleString()}点 / ¥${fVal.toLocaleString()}`;
 
       inventoryListEl.innerHTML = '';
       if (filtered.length === 0) {
@@ -497,22 +494,11 @@
             ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700">要補充</span>'
             : '';
 
+        const subtotal = Number(item.qty || 0) * Number(item.price || 0);
+        const lowest = getLowestPriceRecord(item);
         const hasVolume = Number(item.volume) > 0;
         const unitLabel = item.unit || '';
-        const volumeText = hasVolume ? `内容量: ${Number(item.volume).toLocaleString()}${unitLabel} ・ ` : '';
-        const totalVolumeText = hasVolume
-          ? `: ${(Number(item.volume) * Number(item.qty || 0)).toLocaleString()}${unitLabel}`
-          : '';
-
-        const lowest = getLowestPriceRecord(item);
-        const lowestText = lowest
-          ? `最安値: ¥${Number(lowest.price).toLocaleString()}${lowest.vendor ? ` (${lowest.vendor}${lowest.event ? `・${lowest.event}` : ''})` : ''}`
-          : '';
-        const purchaseMeta = [
-          item.vendor ? `購入先: ${item.vendor}` : '',
-          item.event ? `イベント: ${item.event}` : '',
-          item.price ? `現在単価: ¥${Number(item.price).toLocaleString()}` : ''
-        ].filter(Boolean).join(' ・ ');
+        const totalVol = hasVolume ? `${(Number(item.volume) * Number(item.qty || 0)).toLocaleString()}${unitLabel}` : '';
 
         const card = document.createElement('div');
         card.className = 'bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between gap-3';
@@ -523,44 +509,22 @@
               ${badgeHtml}
             </div>
             <p class="text-xs text-slate-500 mt-1 truncate">
-              ${item.sku ? `SKU: ${escapeHtml(item.sku)} ・ ` : ''}${item.category ? `${escapeHtml(item.category)} ・ ` : ''}${volumeText}${item.location ? `${escapeHtml(item.location)} ・ ` : ''}発注点: ${item.minQty}
+              ${item.sku ? `SKU: ${escapeHtml(item.sku)} ・ ` : ''}${item.category ? `${escapeHtml(item.category)} ・ ` : ''}${hasVolume ? `内容量: ${Number(item.volume).toLocaleString()}${escapeHtml(unitLabel)} ・ ` : ''}${item.location ? `${escapeHtml(item.location)} ・ ` : ''}発注点: ${item.minQty}
             </p>
-            ${totalVolumeText ? `<p class="text-[11px] text-indigo-600 font-medium mt-0.5">総量${escapeHtml(totalVolumeText)}</p>` : ''}
-            ${purchaseMeta ? `<p class="text-[11px] text-slate-500 mt-0.5 truncate">${escapeHtml(purchaseMeta)}</p>` : ''}
-            ${lowestText ? `<p class="text-[11px] text-emerald-700 font-semibold mt-0.5 truncate">${escapeHtml(lowestText)}</p>` : ''}
+            <p class="text-[11px] text-slate-700 font-medium mt-0.5 tabular-nums">
+              単価: ¥${Number(item.price || 0).toLocaleString()} ・ 評価額: ¥${subtotal.toLocaleString()}${totalVol ? ` ・ 総量: ${escapeHtml(totalVol)}` : ''}${lowest ? ` ・ 最安: ¥${Number(lowest.price).toLocaleString()}` : ''}
+            </p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              data-delta="-1"
-              data-id="${escapeHtml(item.id)}"
-              class="qty-btn w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-95 text-base font-bold text-slate-700 flex items-center justify-center"
-              aria-label="出庫 -1"
-            >−</button>
-            <div class="w-11 text-center">
+            <button type="button" data-delta="-1" data-id="${escapeHtml(item.id)}" class="qty-btn w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-95 text-base font-bold text-slate-700 flex items-center justify-center">−</button>
+            <div class="w-11 text-center tabular-nums">
               <span class="text-base font-bold ${isOut ? 'text-rose-600' : isLow ? 'text-amber-600' : 'text-slate-900'}">${item.qty}</span>
             </div>
-            <button
-              type="button"
-              data-delta="1"
-              data-id="${escapeHtml(item.id)}"
-              class="qty-btn w-10 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-base font-bold text-white flex items-center justify-center shadow-xs"
-              aria-label="入庫 +1"
-            >+</button>
+            <button type="button" data-delta="1" data-id="${escapeHtml(item.id)}" class="qty-btn w-10 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-base font-bold text-white flex items-center justify-center shadow-xs">+</button>
           </div>
         `;
         inventoryListEl.appendChild(card);
       }
-    }
-
-    function renderStats() {
-      const totalItems = state.items.length;
-      const totalQty = state.items.reduce((sum, i) => sum + Number(i.qty || 0), 0);
-      const lowStock = state.items.filter(i => Number(i.qty) <= Number(i.minQty)).length;
-
-      document.getElementById('statItems').textContent = totalItems.toLocaleString();
-      document.getElementById('statTotalQty').textContent = totalQty.toLocaleString();
-      document.getElementById('statLowStock').textContent = lowStock.toLocaleString();
     }
 
     function renderCategories() {
@@ -571,31 +535,13 @@
         .join('');
     }
 
-    function addHistory(itemName, delta, type) {
-      const now = new Date();
-      const timeStr = now.toTimeString().slice(0, 5);
-      state.history.unshift({ itemName, delta, type, timeStr });
-      state.history = state.history.slice(0, 100);
-    }
-
-    function showToast(message) {
-      toastEl.textContent = message;
-      toastEl.classList.remove('hidden', 'opacity-0');
-      toastEl.classList.add('opacity-100');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toastEl.classList.add('opacity-0');
-        setTimeout(() => toastEl.classList.add('hidden'), 200);
-      }, 2200);
-    }
-
     function renderHistory() {
       historyCountEl.textContent = `${state.history.length}件`;
       if (state.history.length === 0) {
         historyListEl.innerHTML = '<li class="py-4 text-center text-slate-400">まだ入出庫の記録はありません</li>';
         return;
       }
-      historyListEl.innerHTML = state.history.slice(0, 10).map(h => {
+      historyListEl.innerHTML = state.history.slice(0, 12).map(h => {
         const sign = h.delta > 0 ? `+${h.delta}` : `${h.delta}`;
         const color = h.delta > 0 ? 'text-emerald-600' : h.delta < 0 ? 'text-rose-600' : 'text-slate-600';
         return `
@@ -606,20 +552,186 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <span class="font-bold ${color}">${sign}</span>
-              <span class="text-slate-400">${h.timeStr}</span>
+              <span class="text-slate-400">${escapeHtml(h.dateStr || '')} ${escapeHtml(h.timeStr || '')}</span>
             </div>
           </li>
         `;
       }).join('');
     }
 
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    function loadCloudConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY) || '{}');
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function updateCloudBadge() {
+      const cfg = loadCloudConfig();
+      const badge = document.getElementById('cloudBadge');
+      if (!badge) return;
+      if (cfg.url && cfg.key && cfg.room) {
+        badge.textContent = `クラウド連携: ${cfg.room}${cfg.autoPoll ? '（15秒自動取得）' : ''}`;
+        badge.className = 'text-[11px] font-semibold text-emerald-700';
+      } else {
+        badge.textContent = 'ローカル保存モード';
+        badge.className = 'text-[11px] text-slate-500';
+      }
+    }
+
+    function setRealtimeStatus(text, isLive = false) {
+      const statusEl = document.getElementById('realtimeStatus');
+      const badgeEl = document.getElementById('realtimeBadge');
+      if (statusEl) {
+        statusEl.textContent = `リアルタイム状態: ${text}`;
+        statusEl.className = isLive ? 'text-[11px] font-semibold text-emerald-700' : 'text-[11px] text-slate-500';
+      }
+      if (badgeEl) {
+        badgeEl.textContent = isLive ? 'リアルタイム: 接続中' : `リアルタイム: ${text}`;
+        badgeEl.className = isLive ? 'text-[11px] font-semibold text-emerald-700' : 'text-[11px] text-slate-400';
+      }
+    }
+
+    function scheduleAutoPush() {
+      if (isApplyingRemote) return;
+      const cfg = loadCloudConfig();
+      if (!cfg.url || !cfg.key || !cfg.room) return;
+      clearTimeout(autoPushTimer);
+      autoPushTimer = setTimeout(() => {
+        pushToCloud(true).catch(() => {});
+      }, 600);
+    }
+
+    async function pushToCloud(silent = false) {
+      const cfg = loadCloudConfig();
+      if (!cfg.url || !cfg.key || !cfg.room) {
+        if (!silent) showToast('先にクラウド設定を保存してください');
+        return;
+      }
+      const endpoint = `${cfg.url.replace(/\/+$/, '')}/rest/v1/inventory_rooms`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          apikey: cfg.key,
+          Authorization: `Bearer ${cfg.key}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates'
+        },
+        body: JSON.stringify([{
+          room_id: cfg.room,
+          payload: { items: state.items, history: state.history },
+          updated_at: new Date().toISOString()
+        }])
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!silent) showToast('クラウドへ送信しました');
+    }
+
+    async function pullFromCloud(silent = false) {
+      const cfg = loadCloudConfig();
+      if (!cfg.url || !cfg.key || !cfg.room) {
+        if (!silent) showToast('先にクラウド設定を保存してください');
+        return;
+      }
+      const endpoint = `${cfg.url.replace(/\/+$/, '')}/rest/v1/inventory_rooms?room_id=eq.${encodeURIComponent(cfg.room)}&select=payload,updated_at`;
+      const res = await fetch(endpoint, {
+        headers: {
+          apikey: cfg.key,
+          Authorization: `Bearer ${cfg.key}`
+        }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = await res.json();
+      const row = rows?.[0];
+      if (!row?.payload || !Array.isArray(row.payload.items)) {
+        if (!silent) showToast('クラウド上にデータがありません');
+        return;
+      }
+      if (silent && row.updated_at && row.updated_at === state.cloudUpdatedAt) return;
+      state.cloudUpdatedAt = row.updated_at || new Date().toISOString();
+      isApplyingRemote = true;
+      try {
+        state.items = sanitizeItems(row.payload.items);
+        state.history = Array.isArray(row.payload.history) ? row.payload.history.slice(0, 100) : [];
+        renderAll(false);
+      } finally {
+        isApplyingRemote = false;
+      }
+      if (!silent) showToast('クラウドから最新数値を取得しました');
+    }
+
+    function connectRealtime() {
+      const cfg = loadCloudConfig();
+      if (!cfg.url || !cfg.key || !cfg.room) {
+        showToast('先にクラウド設定を保存してください');
+        return;
+      }
+      if (realtimeSocket) {
+        try {
+          realtimeSocket.onclose = null;
+          realtimeSocket.close();
+        } catch (_) {}
+        realtimeSocket = null;
+      }
+      const wsBase = cfg.url.replace(/^http/i, 'ws').replace(/\/+$/, '');
+      const wsUrl = `${wsBase}/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.key)}&vsn=1.0.0`;
+      let socket;
+      try {
+        socket = new WebSocket(wsUrl);
+      } catch (err) {
+        setRealtimeStatus('接続エラー');
+        return;
+      }
+      realtimeSocket = socket;
+      setRealtimeStatus('接続中...');
+
+      const encodedRoom = encodeURIComponent(cfg.room);
+      socket.addEventListener('open', () => {
+        const topic = `realtime:public:inventory_rooms:room_id=eq.${encodedRoom}`;
+        socket.send(JSON.stringify({
+          topic,
+          event: 'phx_join',
+          payload: {
+            config: {
+              postgres_changes: [{
+                event: '*',
+                schema: 'public',
+                table: 'inventory_rooms',
+                filter: `room_id=eq.${cfg.room}`
+              }]
+            }
+          },
+          ref: '1'
+        }));
+        setRealtimeStatus(`接続中（${cfg.room}）`, true);
+        pullFromCloud(true).catch(() => {});
+      });
+
+      socket.addEventListener('message', (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.event === 'postgres_changes' || msg.event === 'INSERT' || msg.event === 'UPDATE') {
+            pullFromCloud(true).catch(() => {});
+          }
+        } catch (_) {}
+      });
+
+      socket.addEventListener('close', () => setRealtimeStatus('切断されました'));
+      socket.addEventListener('error', () => setRealtimeStatus('接続エラー'));
+    }
+
+    function restartPolling() {
+      clearInterval(pollTimer);
+      pollTimer = null;
+      const cfg = loadCloudConfig();
+      if (cfg.url && cfg.key && cfg.room && cfg.autoPoll) {
+        pollTimer = setInterval(() => {
+          if (document.visibilityState === 'visible') {
+            pullFromCloud(true).catch(() => {});
+          }
+        }, 15000);
+      }
     }
 
     function openModal(item = null) {
@@ -639,11 +751,9 @@
         document.getElementById('itemLocation').value = item.location || '';
         document.getElementById('itemVendor').value = item.vendor || '';
         document.getElementById('itemEvent').value = item.event || '';
-
         const lowest = getLowestPriceRecord(item);
         if (lowest) {
-          const detail = [lowest.vendor, lowest.event, lowest.date].filter(Boolean).join(' / ');
-          lowestInfoEl.textContent = `過去最安値: ¥${Number(lowest.price).toLocaleString()}${detail ? `（${detail}）` : ''}`;
+          lowestInfoEl.textContent = `過去最安値: ¥${Number(lowest.price).toLocaleString()}`;
           lowestInfoEl.classList.remove('hidden');
         } else {
           lowestInfoEl.classList.add('hidden');
@@ -652,8 +762,6 @@
       } else {
         document.getElementById('modalTitle').textContent = '商品を登録';
         document.getElementById('itemId').value = '';
-        document.getElementById('itemVolume').value = '';
-        document.getElementById('itemUnit').value = '';
         lowestInfoEl.classList.add('hidden');
         deleteItemBtn.classList.add('hidden');
       }
@@ -666,85 +774,27 @@
       itemModalEl.classList.remove('flex');
     }
 
-    // --- 6. クラウド同期（Supabase REST API 連携） ---
-    const cloudModalEl = document.getElementById('cloudModal');
-    const cloudBadgeEl = document.getElementById('cloudBadge');
+    document.getElementById('openAddModalBtn').addEventListener('click', () => openModal(null));
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
 
-    function loadCloudConfig() {
-      try {
-        return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY) || '{}');
-      } catch (_) {
-        return {};
-      }
-    }
-
-    function updateCloudBadge() {
-      const cfg = loadCloudConfig();
-      if (cfg.url && cfg.key && cfg.room) {
-        cloudBadgeEl.textContent = `クラウド連携: ${cfg.room}`;
-        cloudBadgeEl.className = 'text-[11px] font-semibold text-emerald-700';
-      } else {
-        cloudBadgeEl.textContent = 'ローカル保存モード';
-        cloudBadgeEl.className = 'text-[11px] text-slate-500';
-      }
-    }
-
-    async function pushToCloud() {
-      const cfg = loadCloudConfig();
-      if (!cfg.url || !cfg.key || !cfg.room) {
-        showToast('先にクラウド設定（URL・Key・ルームID）を保存してください');
-        return;
-      }
-      const endpoint = `${cfg.url.replace(/\/+$/, '')}/rest/v1/inventory_rooms`;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          apikey: cfg.key,
-          Authorization: `Bearer ${cfg.key}`,
-          'Content-Type': 'application/json',
-          Prefer: 'resolution=merge-duplicates'
-        },
-        body: JSON.stringify([{
-          room_id: cfg.room,
-          payload: { items: state.items, history: state.history },
-          updated_at: new Date().toISOString()
-        }])
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      showToast('クラウドへ在庫データを送信しました');
-    }
-
-    async function pullFromCloud() {
-      const cfg = loadCloudConfig();
-      if (!cfg.url || !cfg.key || !cfg.room) {
-        showToast('先にクラウド設定（URL・Key・ルームID）を保存してください');
-        return;
-      }
-      const endpoint = `${cfg.url.replace(/\/+$/, '')}/rest/v1/inventory_rooms?room_id=eq.${encodeURIComponent(cfg.room)}&select=payload`;
-      const res = await fetch(endpoint, {
-        headers: {
-          apikey: cfg.key,
-          Authorization: `Bearer ${cfg.key}`
-        }
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const rows = await res.json();
-      const payload = rows?.[0]?.payload;
-      if (!payload || !Array.isArray(payload.items)) {
-        showToast('クラウド上に該当ルームのデータがありません');
-        return;
-      }
-      state.items = payload.items;
-      state.history = Array.isArray(payload.history) ? payload.history.slice(0, 100) : [];
-      renderAll();
-      showToast('クラウドから最新在庫を取得しました');
-    }
+    document.getElementById('openGuideBtn').addEventListener('click', () => {
+      guideModalEl.classList.remove('hidden');
+      guideModalEl.classList.add('flex');
+    });
+    const closeGuide = () => {
+      guideModalEl.classList.add('hidden');
+      guideModalEl.classList.remove('flex');
+    };
+    document.getElementById('closeGuideBtn').addEventListener('click', closeGuide);
+    document.getElementById('okGuideBtn').addEventListener('click', closeGuide);
 
     document.getElementById('openCloudBtn').addEventListener('click', () => {
       const cfg = loadCloudConfig();
       document.getElementById('cloudUrlInput').value = cfg.url || '';
       document.getElementById('cloudKeyInput').value = cfg.key || '';
       document.getElementById('cloudRoomInput').value = cfg.room || '';
+      document.getElementById('cloudAutoPollInput').checked = Boolean(cfg.autoPoll);
       cloudModalEl.classList.remove('hidden');
       cloudModalEl.classList.add('flex');
     });
@@ -756,112 +806,35 @@
       const cfg = {
         url: document.getElementById('cloudUrlInput').value.trim(),
         key: document.getElementById('cloudKeyInput').value.trim(),
-        room: document.getElementById('cloudRoomInput').value.trim()
+        room: document.getElementById('cloudRoomInput').value.trim(),
+        autoPoll: document.getElementById('cloudAutoPollInput').checked
       };
       localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cfg));
       updateCloudBadge();
-      showToast('クラウド同期設定を保存しました');
+      restartPolling();
+      showToast('クラウド設定を保存しました');
     });
-    document.getElementById('pushCloudBtn').addEventListener('click', async () => {
-      try {
-        await pushToCloud();
-      } catch (err) {
-        showToast(`送信失敗: ${err.message}`);
-      }
+    document.getElementById('connectRealtimeBtn').addEventListener('click', () => {
+      connectRealtime();
+      showToast('リアルタイム同期を開始しました');
     });
-    document.getElementById('pullCloudBtn').addEventListener('click', async () => {
-      try {
-        await pullFromCloud();
-      } catch (err) {
-        showToast(`取得失敗: ${err.message}`);
-      }
-    });
-
-    document.getElementById('openAddModalBtn').addEventListener('click', () => openModal(null));
-    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
-    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
-
-    const guideModalEl = document.getElementById('guideModal');
-    const closeGuideModal = () => {
-      guideModalEl.classList.add('hidden');
-      guideModalEl.classList.remove('flex');
-    };
-    document.getElementById('openGuideBtn').addEventListener('click', () => {
-      guideModalEl.classList.remove('hidden');
-      guideModalEl.classList.add('flex');
-    });
-    document.getElementById('closeGuideBtn').addEventListener('click', closeGuideModal);
-    document.getElementById('okGuideBtn').addEventListener('click', closeGuideModal);
-    guideModalEl.addEventListener('click', (e) => {
-      if (e.target === guideModalEl) closeGuideModal();
-    });
-
-    document.getElementById('exportJsonBtn').addEventListener('click', () => {
-      try {
-        const payload = {
-          version: 1,
-          exportedAt: new Date().toISOString(),
-          items: state.items,
-          history: state.history
-        };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `inventory_backup_${new Date().toISOString().slice(0, 10)}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('JSONバックアップを保存しました');
-      } catch (err) {
-        showToast('バックアップ作成に失敗しました');
-      }
-    });
-
-    document.getElementById('importJsonInput').addEventListener('change', (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result || ''));
-          if (!parsed || !Array.isArray(parsed.items)) {
-            showToast('形式が正しくありません');
-            return;
-          }
-          state.items = parsed.items;
-          state.history = Array.isArray(parsed.history) ? parsed.history.slice(0, 100) : [];
-          renderAll();
-          showToast('バックアップを復元しました');
-        } catch (err) {
-          showToast('JSONの読み込みに失敗しました');
-        } finally {
-          e.target.value = '';
-        }
-      };
-      reader.readAsText(file, 'utf-8');
-    });
+    document.getElementById('pushCloudBtn').addEventListener('click', () => pushToCloud(false).catch(e => showToast(`送信失敗: ${e.message}`)));
+    document.getElementById('pullCloudBtn').addEventListener('click', () => pullFromCloud(false).catch(e => showToast(`取得失敗: ${e.message}`)));
 
     inventoryListEl.addEventListener('click', (e) => {
-      const qtyBtn = e.target.closest('.qty-btn');
-      if (qtyBtn) {
-        const id = qtyBtn.dataset.id;
-        const delta = Number(qtyBtn.dataset.delta);
-        const item = state.items.find(i => i.id === id);
+      const btn = e.target.closest('.qty-btn');
+      if (btn) {
+        const item = state.items.find(i => i.id === btn.dataset.id);
         if (!item) return;
-
+        const delta = Number(btn.dataset.delta);
         const nextQty = Math.max(0, item.qty + delta);
-        const actualDelta = nextQty - item.qty;
-        if (actualDelta === 0) {
-          showToast('これ以上減らせません（在庫0）');
-          return;
-        }
+        const actual = nextQty - item.qty;
+        if (actual === 0) return showToast('在庫0のため減らせません');
         item.qty = nextQty;
-        addHistory(item.name, actualDelta, actualDelta > 0 ? 'クイック入庫' : 'クイック出庫');
-        showToast(`${item.name}: ${actualDelta > 0 ? '+1' : '-1'} (残${item.qty})`);
-        renderAll();
+        addHistory(item.name, actual, actual > 0 ? 'クイック入庫' : 'クイック出庫');
+        renderAll(true);
         return;
       }
-
       const editTarget = e.target.closest('[data-edit-id]');
       if (editTarget) {
         const item = state.items.find(i => i.id === editTarget.dataset.editId);
@@ -871,52 +844,39 @@
 
     itemFormEl.addEventListener('submit', (e) => {
       e.preventDefault();
-      try {
-        const id = document.getElementById('itemId').value;
-        const payload = {
-          name: document.getElementById('itemName').value.trim(),
-          sku: document.getElementById('itemSku').value.trim(),
-          category: document.getElementById('itemCategory').value.trim(),
-          qty: Math.max(0, Number(document.getElementById('itemQty').value || 0)),
-          minQty: Math.max(0, Number(document.getElementById('itemMinQty').value || 0)),
-          price: Math.max(0, Number(document.getElementById('itemPrice').value || 0)),
-          volume: Math.max(0, Number(document.getElementById('itemVolume').value || 0)),
-          unit: document.getElementById('itemUnit').value,
-          location: document.getElementById('itemLocation').value.trim(),
-          vendor: document.getElementById('itemVendor').value.trim(),
-          event: document.getElementById('itemEvent').value.trim()
-        };
-
-        if (!payload.name) return;
-
-        if (id) {
-          const idx = state.items.findIndex(i => i.id === id);
-          if (idx !== -1) {
-            const prevQty = state.items[idx].qty;
-            const updated = { ...state.items[idx], ...payload };
-            recordPriceHistory(updated);
-            state.items[idx] = updated;
-            const diff = payload.qty - prevQty;
-            if (diff !== 0) addHistory(payload.name, diff, '編集調整');
-            showToast('商品情報を更新しました');
-          }
-        } else {
-          const newItem = {
-            id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-            priceHistory: [],
-            ...payload
-          };
-          recordPriceHistory(newItem);
-          state.items.unshift(newItem);
-          addHistory(payload.name, payload.qty, '新規登録');
-          showToast('商品を登録しました');
+      const id = document.getElementById('itemId').value;
+      const payload = {
+        name: document.getElementById('itemName').value.trim(),
+        sku: document.getElementById('itemSku').value.trim(),
+        category: document.getElementById('itemCategory').value.trim(),
+        qty: Math.max(0, Number(document.getElementById('itemQty').value || 0)),
+        minQty: Math.max(0, Number(document.getElementById('itemMinQty').value || 0)),
+        price: Math.max(0, Number(document.getElementById('itemPrice').value || 0)),
+        volume: Math.max(0, Number(document.getElementById('itemVolume').value || 0)),
+        unit: document.getElementById('itemUnit').value,
+        location: document.getElementById('itemLocation').value.trim(),
+        vendor: document.getElementById('itemVendor').value.trim(),
+        event: document.getElementById('itemEvent').value.trim()
+      };
+      if (!payload.name) return;
+      if (id) {
+        const idx = state.items.findIndex(i => i.id === id);
+        if (idx !== -1) {
+          const diff = payload.qty - state.items[idx].qty;
+          const updated = { ...state.items[idx], ...payload };
+          recordPriceHistory(updated);
+          state.items[idx] = updated;
+          if (diff !== 0) addHistory(payload.name, diff, '編集調整');
         }
-
-        closeModal();
-        renderAll();
-      } catch (err) {
-        showToast('保存中にエラーが発生しました');
+      } else {
+        const created = { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), priceHistory: [], ...payload };
+        recordPriceHistory(created);
+        state.items.unshift(created);
+        addHistory(payload.name, payload.qty, '新規登録');
       }
+      closeModal();
+      renderAll(true);
+      showToast('保存しました');
     });
 
     deleteItemBtn.addEventListener('click', () => {
@@ -926,8 +886,8 @@
       state.items = state.items.filter(i => i.id !== id);
       addHistory(target.name, 0, '削除');
       closeModal();
-      showToast('商品を削除しました');
-      renderAll();
+      renderAll(true);
+      showToast('削除しました');
     });
 
     document.querySelectorAll('.filter-btn').forEach(btn => {
@@ -935,6 +895,7 @@
         state.filter = btn.dataset.filter;
         document.querySelectorAll('.filter-btn').forEach(b => {
           const active = b.dataset.filter === state.filter;
+          b.setAttribute('aria-pressed', String(active));
           b.className = active
             ? 'filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-900 text-white shrink-0'
             : 'filter-btn px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0';
@@ -954,56 +915,96 @@
     });
 
     document.getElementById('resetDataBtn').addEventListener('click', () => {
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-        state.items = DEFAULT_ITEMS.map(item => ({ ...item, priceHistory: [...item.priceHistory] }));
-        state.history = [];
-        state.filter = 'all';
-        state.category = '';
-        state.search = '';
-        document.getElementById('searchInput').value = '';
-        saveState();
-        renderAll();
-        showToast('サンプルデータに初期化しました');
-      } catch (err) {
-        showToast('初期化中にエラーが発生しました');
-      }
+      localStorage.removeItem(STORAGE_KEY);
+      state.items = DEFAULT_ITEMS.map(i => ({ ...i, priceHistory: [...i.priceHistory] }));
+      state.history = [];
+      state.filter = 'all';
+      state.category = '';
+      state.search = '';
+      document.getElementById('searchInput').value = '';
+      renderAll(true);
+      showToast('初期化しました');
     });
 
     document.getElementById('exportCsvBtn').addEventListener('click', () => {
-      const headers = ['商品名', 'SKU', 'カテゴリ', '現在庫数', '発注点', '単価', '最安値', '最安値購入先', '最安値イベント', '購入先', '購入イベント', '内容量', '単位', '保管場所'];
-      const rows = state.items.map(i => {
-        const lowest = getLowestPriceRecord(i);
-        return [
-          i.name, i.sku, i.category, i.qty, i.minQty, i.price,
-          lowest ? lowest.price : '',
-          lowest ? lowest.vendor : '',
-          lowest ? lowest.event : '',
-          i.vendor || '', i.event || '',
-          i.volume || '', i.unit || '', i.location
-        ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
-      });
-      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const headers = ['商品名', 'SKU', 'カテゴリ', '現在庫数', '発注点', '単価', '内容量', '単位', '保管場所', '購入先', '購入イベント'];
+      const rows = state.items.map(i => [i.name, i.sku, i.category, i.qty, i.minQty, i.price, i.volume, i.unit, i.location, i.vendor, i.event]
+        .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+      const blob = new Blob(['\uFEFF' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `inventory_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('CSVをダウンロードしました');
+      showToast('CSVを出力しました');
     });
 
-    function renderAll() {
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify({ items: state.items, history: state.history, updatedAt: state.updatedAt }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `inventory_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSONを保存しました');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          if (!Array.isArray(parsed?.items)) return showToast('形式が正しくありません');
+          state.items = sanitizeItems(parsed.items);
+          state.history = Array.isArray(parsed.history) ? parsed.history.slice(0, 100) : [];
+          renderAll(true);
+          showToast('復元しました');
+        } catch (_) {
+          showToast('JSON読み込みに失敗しました');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+
+    // 同一ブラウザの別タブ変更を即時反映
+    window.addEventListener('storage', (e) => {
+      if (e.key !== STORAGE_KEY || !e.newValue) return;
+      try {
+        const parsed = JSON.parse(e.newValue);
+        if (!Array.isArray(parsed?.items)) return;
+        isApplyingRemote = true;
+        try {
+          state.items = sanitizeItems(parsed.items);
+          state.history = Array.isArray(parsed.history) ? parsed.history.slice(0, 100) : [];
+          state.updatedAt = parsed.updatedAt || new Date().toISOString();
+          renderAll(false);
+        } finally {
+          isApplyingRemote = false;
+        }
+      } catch (_) {}
+    });
+
+    function renderAll(shouldPushCloud = false) {
       saveState();
       updateCloudBadge();
       renderCategories();
       renderStats();
       renderInventory();
       renderHistory();
+      if (shouldPushCloud) scheduleAutoPush();
     }
 
-    renderAll();
+    renderAll(false);
+    restartPolling();
+    if (loadCloudConfig().room) {
+      connectRealtime();
+    }
   </script>
 </body>
 </html>
